@@ -1,0 +1,114 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    int id;
+    char name[50];
+    float gpa;
+} Student;
+
+const char* FILE_NAME = "students.dat";
+
+void addStudent() {
+    FILE *file = fopen(FILE_NAME, "ab");
+    if (!file) return;
+    Student s;
+    printf("Enter ID, Name, GPA: ");
+    scanf("%d %s %f", &s.id, s.name, &s.gpa);
+    fwrite(&s, sizeof(Student), 1, file);
+    fclose(file);
+    printf("Record added.\n");
+}
+
+void displayStudents() {
+    FILE *file = fopen(FILE_NAME, "rb");
+    if (!file) { printf("No records found.\n"); return; }
+    Student s;
+    printf("\nID\tName\tGPA\n-------------------\n");
+    while (fread(&s, sizeof(Student), 1, file)) {
+        printf("%d\t%s\t%.2f\n", s.id, s.name, s.gpa);
+    }
+    fclose(file);
+}
+
+void searchStudent() {
+    FILE *file = fopen(FILE_NAME, "rb");
+    if (!file) return;
+    int id, found = 0;
+    printf("Enter ID to search: ");
+    scanf("%d", &id);
+    Student s;
+    while (fread(&s, sizeof(Student), 1, file)) {
+        if (s.id == id) {
+            printf("Found: %d - %s - %.2f\n", s.id, s.name, s.gpa);
+            found = 1;
+            break;
+        }
+    }
+    if (!found) printf("Record not found.\n");
+    fclose(file);
+}
+
+void updateStudent() {
+    FILE *file = fopen(FILE_NAME, "rb+");
+    if (!file) return;
+    int id, found = 0;
+    printf("Enter ID to update: ");
+    scanf("%d", &id);
+    Student s;
+    while (fread(&s, sizeof(Student), 1, file)) {
+        if (s.id == id) {
+            printf("Enter new Name and GPA: ");
+            scanf("%s %f", s.name, &s.gpa);
+            fseek(file, -sizeof(Student), SEEK_CUR);
+            fwrite(&s, sizeof(Student), 1, file);
+            printf("Record updated.\n");
+            found = 1;
+            break;
+        }
+    }
+    if (!found) printf("Record not found.\n");
+    fclose(file);
+}
+
+void deleteStudent() {
+    FILE *file = fopen(FILE_NAME, "rb");
+    if (!file) return;
+    FILE *temp = fopen("temp.dat", "wb");
+    int id, found = 0;
+    printf("Enter ID to delete: ");
+    scanf("%d", &id);
+    Student s;
+    while (fread(&s, sizeof(Student), 1, file)) {
+        if (s.id == id) {
+            found = 1;
+        } else {
+            fwrite(&s, sizeof(Student), 1, temp);
+        }
+    }
+    fclose(file);
+    fclose(temp);
+    remove(FILE_NAME);
+    rename("temp.dat", FILE_NAME);
+    if (found) printf("Record deleted.\n");
+    else printf("Record not found.\n");
+}
+
+int main() {
+    int choice;
+    while (1) {
+        printf("\n1. Add\n2. Display\n3. Search\n4. Update\n5. Delete\n6. Exit\nChoice: ");
+        scanf("%d", &choice);
+        switch (choice) {
+            case 1: addStudent(); break;
+            case 2: displayStudents(); break;
+            case 3: searchStudent(); break;
+            case 4: updateStudent(); break;
+            case 5: deleteStudent(); break;
+            case 6: exit(0);
+            default: printf("Invalid choice.\n");
+        }
+    }
+    return 0;
+}
